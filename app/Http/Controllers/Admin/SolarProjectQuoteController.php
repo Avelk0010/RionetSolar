@@ -64,6 +64,7 @@ class SolarProjectQuoteController extends Controller
             'effective_adjustments' => $scenario['effective_adjustments'],
             'requested_panel_count' => $scenario['requested_panel_count'],
             'balanced_panel_count' => (int) $scenario['design']->panel_count,
+            'requested_battery_count' => $scenario['requested_battery_count'],
         ]);
     }
 
@@ -134,7 +135,7 @@ class SolarProjectQuoteController extends Controller
             'tax' => 0,
             'discount' => 0,
             'manual' => false,
-            'editable' => $line['key'] === 'panel',
+            'editable' => in_array($line['key'], ['panel', 'battery'], true),
             'removable' => false,
         ], $lines);
     }
@@ -164,7 +165,7 @@ class SolarProjectQuoteController extends Controller
                 'tax' => $line['tax_percent'] ?? 0,
                 'discount' => $line['discount_percent'] ?? 0,
                 'manual' => ! $isAuto,
-                'editable' => $isAuto ? $autoLine['key'] === 'panel' : true,
+                'editable' => $isAuto ? in_array($autoLine['key'], ['panel', 'battery'], true) : true,
                 'removable' => ! $isAuto,
             ];
         }

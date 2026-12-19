@@ -158,20 +158,30 @@ class SolarProjectQuoteBuilder
 
     /**
      * @param  list<array{item: string, line_key?: ?string, adjustment: int|string}>  $lines
-     * @return array{design: SolarProjectSystemDesign, layout: array<int, list<int>>, auto_lines: list<array<string, mixed>>, effective_adjustments: array<string, int>, requested_panel_count: int, diagram: array<string, mixed>}
+     * @return array{design: SolarProjectSystemDesign, layout: array<int, list<int>>, auto_lines: list<array<string, mixed>>, effective_adjustments: array<string, int>, requested_panel_count: int, requested_battery_count: int, diagram: array<string, mixed>}
      */
     public function quoteScenario(SolarProject $project, SolarProjectSystemDesign $design, array $lines): array
     {
         $design->loadMissing('solarPanel.solarPanelSpec', 'inverter.inverterSpec', 'battery.batterySpec');
         $baseLines = collect($this->autoLines($project, $design)['lines'])->keyBy('key');
         $panelLine = $baseLines->get('panel');
+        $batteryLine = $baseLines->get('battery');
         $panelAdjustment = $this->adjustmentFor($lines, 'panel', $panelLine['item'] ?? null);
+        $batteryAdjustment = $this->adjustmentFor($lines, 'battery', $batteryLine['item'] ?? null);
         $requestedPanelCount = (int) $design->panel_count + $panelAdjustment;
+        $requestedBatteryCount = (int) $design->battery_count + $batteryAdjustment;
 
         if ($requestedPanelCount < 1) {
             $panelIndex = collect($lines)->search(fn (array $line) => ($line['line_key'] ?? null) === 'panel');
             throw ValidationException::withMessages([
                 'lines.'.($panelIndex === false ? 0 : $panelIndex).'.adjustment' => 'La cantidad final de paneles debe ser al menos 1.',
+            ]);
+        }
+
+        if ($requestedBatteryCount < 1) {
+            $batteryIndex = collect($lines)->search(fn (array $line) => ($line['line_key'] ?? null) === 'battery');
+            throw ValidationException::withMessages([
+                'lines.'.($batteryIndex === false ? 0 : $batteryIndex).'.adjustment' => 'La cantidad final de baterías debe ser al menos 1.',
             ]);
         }
 
@@ -193,6 +203,7 @@ class SolarProjectQuoteBuilder
         $scenarioDesign->setAttribute('inverter_count', $topology['inverter_count']);
         $scenarioDesign->setAttribute('panels_per_string', $topology['panels_per_string']);
         $scenarioDesign->setAttribute('array_power_w', round($topology['panel_count'] * (float) $design->solarPanel->solarPanelSpec->max_power_w, 2));
+        $scenarioDesign->setAttribute('battery_count', $requestedBatteryCount);
 
         $layout = $topology['panel_count'] === (int) $design->panel_count
             && $topology['inverter_count'] === (int) $design->inverter_count
@@ -223,6 +234,7 @@ class SolarProjectQuoteBuilder
             'auto_lines' => $autoLines,
             'effective_adjustments' => $effectiveAdjustments,
             'requested_panel_count' => $requestedPanelCount,
+            'requested_battery_count' => $requestedBatteryCount,
         ];
     }
 

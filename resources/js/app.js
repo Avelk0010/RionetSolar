@@ -196,7 +196,7 @@ document.querySelectorAll('[data-quote-form]').forEach((form) => {
 				panelNote.hidden = true;
 			}
 
-			scenarioStatus.textContent = `${result.balanced_panel_count} paneles distribuidos en strings iguales. Cantidades derivadas actualizadas.`;
+			scenarioStatus.textContent = `${result.balanced_panel_count} paneles distribuidos en strings iguales; ${result.requested_battery_count} baterías cotizadas.`;
 			refresh();
 			submitButton.disabled = false;
 		} catch (error) {
@@ -253,6 +253,8 @@ document.querySelectorAll('[data-quote-form]').forEach((form) => {
 		if (event.target.matches('[data-panel-adjustment]')) {
 			requestedPanelAdjustment = event.target.value;
 			scheduleScenarioPreview();
+		} else if (event.target.matches('[data-battery-adjustment]')) {
+			scheduleScenarioPreview();
 		}
 	});
 
@@ -261,14 +263,15 @@ document.querySelectorAll('[data-quote-form]').forEach((form) => {
 		const invalid = [...rows].find((row) => {
 			const item = row.querySelector('[data-item-select]');
 			const quantity = (parseInt(row.dataset.baseQuantity, 10) || 0) + adjustmentOf(row);
+			const minimumQuantity = ['panel', 'battery'].includes(row.dataset.lineKey) ? 1 : 0;
 
-			return (item && item.value === '') || quantity < 0;
+			return (item && item.value === '') || quantity < minimumQuantity;
 		});
 
 		if (invalid) {
 			event.preventDefault();
 			invalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
-			window.alert('Selecciona un ítem en cada fila y revisa que ninguna cantidad final sea negativa.');
+			window.alert('Selecciona un ítem en cada fila y revisa que paneles y baterías tengan al menos una unidad y las demás cantidades no sean negativas.');
 		}
 	});
 

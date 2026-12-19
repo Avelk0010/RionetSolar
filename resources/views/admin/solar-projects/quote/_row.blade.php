@@ -24,7 +24,7 @@
     </td>
     <td class="px-3 py-2 text-right" data-base-cell>{{ $row['base'] }}</td>
     <td class="px-3 py-2">
-        <input type="number" step="1" name="lines[{{ $index }}][adjustment]" value="{{ $row['adjustment'] }}" data-adjustment @if($row['key'] === 'panel') data-panel-adjustment @endif @readonly(! $row['editable']) aria-label="Ajuste de cantidad (+/-)" class="field-control w-20 rounded-md px-2 py-1.5 text-right text-sm read-only:bg-[#f4f6f4]">
+        <input type="number" step="1" name="lines[{{ $index }}][adjustment]" value="{{ $row['adjustment'] }}" data-adjustment @if($row['key'] === 'panel') data-panel-adjustment @elseif($row['key'] === 'battery') data-battery-adjustment @endif @readonly(! $row['editable']) aria-label="Ajuste de cantidad (+/-)" class="field-control w-20 rounded-md px-2 py-1.5 text-right text-sm read-only:bg-[#f4f6f4]">
         @if($row['key'] === 'panel')<span data-panel-balance-note class="mt-1 block max-w-44 text-[10px] leading-4 text-[#6e5a22]" hidden></span>@endif
     </td>
     <td class="px-3 py-2 text-right" data-unit-price-cell></td>

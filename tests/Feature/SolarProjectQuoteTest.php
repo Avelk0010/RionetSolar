@@ -34,7 +34,9 @@ test('the quote page lists the design equipment with its quantities and reports 
         ->assertSee('Escenario de cotización')
         ->assertSee('Diagrama del sistema')
         ->assertSee('Mano de obra')
-        ->assertSee('DPS');
+        ->assertSee('DPS')
+        ->assertSee('data-panel-adjustment', false)
+        ->assertSee('data-battery-adjustment', false);
 });
 
 test('the quote page asks for the design first when the project has none', function () {
@@ -82,10 +84,11 @@ test('quote folio displays 35 for internal id 5 without changing the route key',
 test('quote preview balances adjusted panels across MPPT-valid strings without changing the saved design', function () {
     [$project] = makeQuoteScenario($this);
     $design = $project->fresh()->systemDesign;
+    $design->update(['battery_count' => 3]);
     $lines = [
         ['item' => 'equipment:'.$design->solarPanel->id, 'line_key' => 'panel', 'adjustment' => 5],
         ['item' => 'equipment:'.$design->inverter->id, 'line_key' => 'inverter', 'adjustment' => 0],
-        ['item' => 'equipment:'.$design->battery->id, 'line_key' => 'battery', 'adjustment' => 0],
+        ['item' => 'equipment:'.$design->battery->id, 'line_key' => 'battery', 'adjustment' => 2],
     ];
 
     $response = $this->postJson(route('admin.solar-projects.quote.preview', $project), ['lines' => $lines]);
@@ -93,12 +96,32 @@ test('quote preview balances adjusted panels across MPPT-valid strings without c
         ->assertJsonPath('requested_panel_count', 14)
         ->assertJsonPath('balanced_panel_count', 16)
         ->assertJsonPath('effective_adjustments.panel', 7)
-        ->assertJsonPath('effective_adjustments.inverter', 1);
+        ->assertJsonPath('effective_adjustments.inverter', 1)
+        ->assertJsonPath('effective_adjustments.battery', 2)
+        ->assertJsonPath('requested_battery_count', 5)
+        ->assertJsonPath('auto_lines.2.quantity', 5);
 
-    expect($response->json('diagram_html'))->toContain('String 4')->toContain('16 paneles');
+    expect($response->json('diagram_html'))->toContain('String 4')->toContain('16 paneles')->toContain('5 baterías');
     expect($project->fresh()->systemDesign->panel_count)->toBe(9);
+    expect($project->fresh()->systemDesign->battery_count)->toBe(3);
     expect($project->fresh()->solar_string_count)->toBe(3);
 
+    $lines[2]['adjustment'] = -1;
+    $reducedResponse = $this->postJson(route('admin.solar-projects.quote.preview', $project), ['lines' => $lines]);
+    $reducedResponse->assertOk()
+        ->assertJsonPath('requested_battery_count', 2)
+        ->assertJsonPath('effective_adjustments.battery', -1)
+        ->assertJsonPath('auto_lines.2.quantity', 2);
+    expect($reducedResponse->json('diagram_html'))->toContain('2 baterías');
+    expect($project->fresh()->systemDesign->battery_count)->toBe(3);
+
+    $lines[2]['adjustment'] = -3;
+    $this->postJson(route('admin.solar-projects.quote.preview', $project), ['lines' => $lines])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('lines.2.adjustment')
+        ->assertJsonPath('message', 'La cantidad final de baterías debe ser al menos 1.');
+
+    $lines[2]['adjustment'] = 2;
     $lines[0]['adjustment'] = -9;
     $this->postJson(route('admin.solar-projects.quote.preview', $project), ['lines' => $lines])
         ->assertUnprocessable()
@@ -196,6 +219,7 @@ test('panel adjustments create an MPPT-valid quote scenario and freeze its diagr
     $panel = $design->solarPanel;
     $inverter = $design->inverter;
     $battery = $design->battery;
+    $battery->update(['price' => 1500]);
 
     $response = $this->post(route('admin.solar-projects.quote.store', $project), [
         'name' => 'Escenario ampliado',
@@ -203,26 +227,36 @@ test('panel adjustments create an MPPT-valid quote scenario and freeze its diagr
         'lines' => [
             0 => ['item' => 'equipment:'.$panel->id, 'line_key' => 'panel', 'adjustment' => 5, 'tax_percent' => 0, 'discount_percent' => 0],
             1 => ['item' => 'equipment:'.$inverter->id, 'line_key' => 'inverter', 'adjustment' => 0, 'tax_percent' => 0, 'discount_percent' => 0],
-            2 => ['item' => 'equipment:'.$battery->id, 'line_key' => 'battery', 'adjustment' => 0, 'tax_percent' => 0, 'discount_percent' => 0],
+            2 => ['item' => 'equipment:'.$battery->id, 'line_key' => 'battery', 'adjustment' => 2, 'tax_percent' => 0, 'discount_percent' => 0],
         ],
     ]);
     $quote = SolarProjectQuote::query()->with('items')->firstOrFail();
     $response->assertRedirect(route('admin.solar-projects.quotes.show', [$project, $quote->id]));
 
     expect($quote->snapshot['design']['panel_count'])->toBe(16);
+    expect($quote->snapshot['design']['battery_count'])->toBe(3);
     expect($quote->snapshot['design']['inverter_count'])->toBe(4);
     expect($quote->snapshot['design']['string_count'])->toBe(4);
     expect($quote->snapshot['design']['panels_per_string'])->toBe(4);
     expect($quote->snapshot['diagram']['string_layout'])->toHaveCount(4);
+    expect($quote->snapshot['diagram']['battery_count'])->toBe(3);
     expect($quote->snapshot['materials']['ground_connectors'])->toBe(8);
     expect(collect($quote->snapshot['protections'])->firstWhere('title', 'Breakers DC para strings')['quantity'])->toBe(4);
     expect($quote->items->firstWhere('concept', 'Paneles solares')->quantity)->toBe(16);
     expect($quote->items->firstWhere('concept', 'Inversores')->quantity)->toBe(4);
+    expect($quote->items->firstWhere('concept', 'Baterías')->quantity)->toBe(3);
+    expect((float) $quote->items->firstWhere('concept', 'Baterías')->line_total)->toBe(4500.0);
     expect($project->fresh()->systemDesign->panel_count)->toBe(9);
+    expect($project->fresh()->systemDesign->battery_count)->toBe(1);
     expect($project->fresh()->solar_string_count)->toBe(3);
 
-    $html = view('admin.solar-projects.quote.sheet', ['quote' => $quote, 'snapshot' => $quote->snapshot])->render();
-    expect($html)->toContain('Diagrama del sistema')->toContain('String 4')->toContain('Paneles solares');
+    $html = preg_replace('/\s+/', ' ', view('admin.solar-projects.quote.sheet', ['quote' => $quote, 'snapshot' => $quote->snapshot])->render());
+    expect($html)
+        ->toContain('Diagrama del sistema')
+        ->toContain('String 4')
+        ->toContain('<td>Panel de prueba<p class="small muted">Paneles solares</p></td> <td class="r">16</td>')
+        ->toContain('<td>Batería de prueba<p class="small muted">Baterías</p></td> <td class="r">3</td>')
+        ->not->toContain('<th class="r">+/-</th>');
     expect(strpos($html, '<h3>Breakers y protecciones</h3>'))->toBeLessThan(strpos($html, 'Diagrama del sistema'));
     expect(substr_count($html, public_path('images/diagrama/panel.png')))->toBe(16);
 });

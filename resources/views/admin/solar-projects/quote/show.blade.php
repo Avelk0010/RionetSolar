@@ -9,10 +9,10 @@
         <div role="status" class="border-l-4 border-[#f3bd35] bg-[#fff9e9] px-4 py-3 text-sm text-[#6e5a22]">Calcula primero el <a href="{{ route('admin.solar-projects.system-design.show', $project) }}" class="font-semibold underline">dimensionamiento</a> del proyecto para generar la cotización.</div>
     @else
         <section class="mb-8 border-y border-[#dce6e1] bg-white p-5 sm:p-7">
-            <div class="mb-5"><p class="text-xs font-bold uppercase tracking-[0.14em] text-[#5f963f]">Submódulo 3</p><h2 class="mt-1 text-lg font-semibold text-[#173b49]">Nueva cotización</h2><p class="mt-1 text-sm text-[#687b80]">Cantidad final = cantidad del dimensionamiento + (+/-). Valor total = cantidad final × valor unitario, más impuesto, menos descuento.</p></div>
+            <div class="mb-5"><p class="text-xs font-bold uppercase tracking-[0.14em] text-[#5f963f]">Submódulo 3</p><h2 class="mt-1 text-lg font-semibold text-[#173b49]">Nueva cotización</h2><p class="mt-1 text-sm text-[#687b80]">Cantidad final = cantidad del dimensionamiento + (+/-). Puedes ajustar paneles y baterías; el ajuste de baterías no cambia el dimensionamiento guardado. Valor total = cantidad final × valor unitario, más impuesto, menos descuento.</p></div>
 
             <section class="mb-6 border-y border-[#dce6e1] bg-[#f8faf7] py-4" aria-labelledby="quote-diagram-title">
-                <div class="mb-3"><p class="text-xs font-bold uppercase tracking-[0.14em] text-[#5f963f]">Escenario de cotización</p><h3 id="quote-diagram-title" class="mt-1 text-base font-semibold text-[#173b49]">Diagrama del sistema</h3><p class="mt-1 text-xs text-[#718187]">Al ajustar paneles se recalculan strings, inversores y protecciones para respetar el límite MPPT.</p></div>
+                <div class="mb-3"><p class="text-xs font-bold uppercase tracking-[0.14em] text-[#5f963f]">Escenario de cotización</p><h3 id="quote-diagram-title" class="mt-1 text-base font-semibold text-[#173b49]">Diagrama del sistema</h3><p class="mt-1 text-xs text-[#718187]">Al ajustar paneles se recalculan strings, inversores y protecciones para respetar el límite MPPT. El diagrama también refleja la cantidad de baterías cotizada.</p></div>
                 <p data-quote-scenario-status class="mb-3 text-xs text-[#526a70]" aria-live="polite"></p>
                 <div data-quote-diagram>@include('admin.solar-projects.quote._diagram-preview', ['diagram' => $diagram])</div>
             </section>

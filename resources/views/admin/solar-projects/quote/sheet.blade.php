@@ -221,14 +221,13 @@
 
 <h2 class="break">3. Cotización</h2>
 <table>
-    <thead><tr><th>#</th><th>Ítem</th><th class="r">Cantidad</th><th class="r">+/-</th><th class="r">Valor unitario</th><th class="r">Impuesto</th><th class="r">Descuento</th><th class="r">Valor total</th></tr></thead>
+    <thead><tr><th>#</th><th>Ítem</th><th class="r">Cantidad</th><th class="r">Valor unitario</th><th class="r">Impuesto</th><th class="r">Descuento</th><th class="r">Valor total</th></tr></thead>
     <tbody>
         @foreach($quote->items as $item)
             <tr>
                 <td>{{ $item->position }}</td>
                 <td>{{ $item->name }}@if($item->concept)<p class="small muted">{{ $item->concept }}</p>@endif</td>
-                <td class="r">{{ $item->base_quantity }}</td>
-                <td class="r">{{ $item->is_labor ? '—' : (($item->adjustment > 0 ? '+' : '').$item->adjustment) }}</td>
+                <td class="r">{{ $item->quantity }}</td>
                 <td class="r">$ {{ $n($item->unit_price) }}</td>
                 <td class="r">{{ $n($item->tax_percent) }} %</td>
                 <td class="r">{{ $n($item->discount_percent) }} %</td>
@@ -237,10 +236,10 @@
         @endforeach
     </tbody>
     <tfoot>
-        <tr><td colspan="7" class="r">Subtotal</td><td class="r">$ {{ $n($quote->subtotal) }}</td></tr>
-        <tr><td colspan="7" class="r">Impuestos</td><td class="r">$ {{ $n($quote->tax_total) }}</td></tr>
-        <tr><td colspan="7" class="r">Descuentos</td><td class="r">− $ {{ $n($quote->discount_total) }}</td></tr>
-        <tr class="total"><td colspan="7" class="r">Total (COP)</td><td class="r">$ {{ $n($quote->total) }}</td></tr>
+        <tr><td colspan="6" class="r">Subtotal</td><td class="r">$ {{ $n($quote->subtotal) }}</td></tr>
+        <tr><td colspan="6" class="r">Impuestos</td><td class="r">$ {{ $n($quote->tax_total) }}</td></tr>
+        <tr><td colspan="6" class="r">Descuentos</td><td class="r">− $ {{ $n($quote->discount_total) }}</td></tr>
+        <tr class="total"><td colspan="6" class="r">Total (COP)</td><td class="r">$ {{ $n($quote->total) }}</td></tr>
     </tfoot>
 </table>
 <p class="small muted" style="margin-top: 10px;">Los datos de cargas y dimensionamiento corresponden al estado del proyecto al momento de guardar esta cotización ({{ \Illuminate\Support\Carbon::parse($snapshot['captured_at'])->format('d/m/Y H:i') }}).</p>
