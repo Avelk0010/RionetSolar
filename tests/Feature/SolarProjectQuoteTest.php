@@ -256,9 +256,10 @@ test('panel adjustments create an MPPT-valid quote scenario and freeze its diagr
         ->toContain('String 4')
         ->toContain('<td>Panel de prueba<p class="small muted">Paneles solares</p></td> <td class="r">16</td>')
         ->toContain('<td>Batería de prueba<p class="small muted">Baterías</p></td> <td class="r">3</td>')
+        ->toContain('src="data:image/png;base64,')
         ->not->toContain('<th class="r">+/-</th>');
     expect(strpos($html, '<h3>Breakers y protecciones</h3>'))->toBeLessThan(strpos($html, 'Diagrama del sistema'));
-    expect(substr_count($html, public_path('images/diagrama/panel.png')))->toBe(16);
+    expect(substr_count($html, 'alt="Panel solar"'))->toBe(16);
 });
 
 test('a quote cannot be saved with a negative final quantity, a missing name or an invalid labor value', function () {

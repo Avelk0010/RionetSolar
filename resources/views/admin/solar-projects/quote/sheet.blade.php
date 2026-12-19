@@ -47,6 +47,17 @@
     $project = $snapshot['project'];
     $design = $snapshot['design'];
     $materialLabels = ['rails' => 'Riel estructura solar', 'rail_unions' => 'Uniones de riel', 'ground_connectors' => 'Conectores de tierra', 'mc4_connectors' => 'Conectores MC4', 'end_clamps' => 'End clamp', 'mid_clamps' => 'Mid clamp'];
+    $pngDataUri = static function (string $path): string {
+        $image = file_get_contents($path);
+
+        if ($image === false) {
+            throw new \RuntimeException('No se pudo leer una imagen para la ficha PDF.');
+        }
+
+        return 'data:image/png;base64,'.base64_encode($image);
+    };
+    $logoPath = public_path('images/logo-rionet-solar.png');
+    $logo = file_exists($logoPath) ? $pngDataUri($logoPath) : public_path('rionet-solar.svg');
     $diagram = $snapshot['diagram'] ?? [
         'panel_count' => $design['panel_count'],
         'inverter_count' => $design['inverter_count'],
@@ -56,18 +67,18 @@
         'string_layout' => $design['string_layout'],
     ];
     $diagramImages = [
-        'panel' => public_path('images/diagrama/panel.png'),
-        'protections' => public_path('images/diagrama/caja-protecciones.png'),
-        'inverter' => public_path('images/diagrama/inversor.png'),
-        'battery' => public_path('images/diagrama/bateria.png'),
-        'grid' => public_path('images/diagrama/energia-publica.png'),
-        'loads' => public_path('images/diagrama/cargas.png'),
+        'panel' => $pngDataUri(public_path('images/diagrama/panel.png')),
+        'protections' => $pngDataUri(public_path('images/diagrama/caja-protecciones.png')),
+        'inverter' => $pngDataUri(public_path('images/diagrama/inversor.png')),
+        'battery' => $pngDataUri(public_path('images/diagrama/bateria.png')),
+        'grid' => $pngDataUri(public_path('images/diagrama/energia-publica.png')),
+        'loads' => $pngDataUri(public_path('images/diagrama/cargas.png')),
     ];
 @endphp
 
 <table class="head">
     <tr>
-        <td style="width: 40%;">@php($logo = public_path('images/logo-rionet-solar.png'))<img src="{{ file_exists($logo) ? $logo : public_path('rionet-solar.svg') }}" style="height: 54px;" alt="Rionet Solar"></td>
+        <td style="width: 40%;"><img src="{{ $logo }}" style="height: 54px;" alt="Rionet Solar"></td>
         <td class="r">
             <p class="small muted">FICHA DE COTIZACIÓN</p>
             <h1>N.° {{ $quote->folio }} · {{ $quote->name }}</h1>
